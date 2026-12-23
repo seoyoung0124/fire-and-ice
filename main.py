@@ -449,7 +449,7 @@ function update(deltaFrames) {{
                 updateActivePos();
             }}
             return;
-        }
+        }}
 
         const curColor = activePlanetType === 1 ? '#38bdf8' : '#ff3366';
         addTrail(activePos.x, activePos.y, curColor);
