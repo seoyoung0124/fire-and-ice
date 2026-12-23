@@ -277,6 +277,7 @@ let activePos = {{ x: 0, y: 0 }};
 
 // 각도 및 회전 제어
 let currentAngle = 0;
+let pendingHit = false;
 let targetAngle = 0;
 let rotDirection = 1;
 const initialSpeedSetting = {selected_speed};
@@ -388,6 +389,7 @@ function initGame() {{
     generateComplexMap();
     
     currentTileIdx = 0;
+    pendingHit = false;
     score = 0;
     combo = 0;
     maxCombo = 0;
@@ -422,14 +424,22 @@ function initGame() {{
 }}
 
 function updateActivePos() {{
-    activePos.x = pivotPos.x + Math.cos(currentAngle) * (2 * R);
-    activePos.y = pivotPos.y + Math.sin(currentAngle) * (2 * R);
+    // 판정 시각과 실제 위치를 분리해 도착 후에는 타일 위에서 기다린다.
+    const angle = rotDirection === 1 ? Math.min(currentAngle, targetAngle) : Math.max(currentAngle, targetAngle);
+    activePos.x = pivotPos.x + Math.cos(angle) * (2 * R);
+    activePos.y = pivotPos.y + Math.sin(angle) * (2 * R);
 }}
 
 function update() {{
     if (gameState === "PLAYING") {{
         currentAngle += baseRotSpeed * rotDirection;
         updateActivePos();
+        // 일찍 입력했더라도 실제 도착 시점에만 중심을 교체한다.
+        if (pendingHit && rotDirection * (currentAngle - targetAngle) >= 0) {{
+            pendingHit = false;
+            advanceToNextTile();
+            return;
+        }}
 
         const curColor = activePlanetType === 1 ? '#38bdf8' : '#ff3366';
         addTrail(activePos.x, activePos.y, curColor);
@@ -468,7 +478,7 @@ function handleInput() {{
         return;
     }}
 
-    if (gameState === "GAMEOVER") return;
+    if (gameState !== "PLAYING" || pendingHit) return;
 
     const diff = Math.abs(currentAngle - targetAngle);
 
@@ -485,7 +495,7 @@ function handleInput() {{
         addExplosion(activePos.x, activePos.y, curColor);
         playSound('PERFECT');
         
-        advanceToNextTile();
+        acceptHit();
     }} else if (diff < 0.58) {{
         score += 50;
         combo++;
@@ -496,7 +506,7 @@ function handleInput() {{
         shakeAmount = 2;
         playSound('GREAT');
         
-        advanceToNextTile();
+        acceptHit();
     }} else {{
         triggerGameOver("타이밍 불일치! (MISS)");
     }}
@@ -516,6 +526,15 @@ function triggerGameOver(reason) {{
     
     playSound('MISS');
     restartBtn.style.display = "inline-block";
+}}
+
+function acceptHit() {{
+    // 빠른 입력은 예약하고, 늦은 입력은 타일 위에서 즉시 교체한다.
+    if (rotDirection * (currentAngle - targetAngle) < 0) {{
+        pendingHit = true;
+    }} else {{
+        advanceToNextTile();
+    }}
 }}
 
 function advanceToNextTile() {{
@@ -566,7 +585,7 @@ function advanceToNextTile() {{
         feedbackEl.style.color = "#4ade80";
         restartBtn.style.display = "inline-block";
     }}
-
+    updateActivePos();
 }}
 
 function draw() {{
