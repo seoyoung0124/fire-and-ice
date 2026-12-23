@@ -430,16 +430,26 @@ function updateActivePos() {{
     activePos.y = pivotPos.y + Math.sin(angle) * (2 * R);
 }}
 
-function update() {{
+function update(deltaFrames) {{
     if (gameState === "PLAYING") {{
-        currentAngle += baseRotSpeed * rotDirection;
+        const previousAngle = currentAngle;
+        currentAngle += baseRotSpeed * rotDirection * deltaFrames;
         updateActivePos();
         // 일찍 입력했더라도 실제 도착 시점에만 중심을 교체한다.
         if (pendingHit && rotDirection * (currentAngle - targetAngle) >= 0) {{
+            // 도착 각도를 정확히 맞춘 뒤 두 행성의 역할을 교체한다.
+            // 프레임이 타일 도착 시점을 지나쳐도 위치가 어긋나지 않는다.
+            const remaining = Math.max(0, rotDirection * (currentAngle - targetAngle));
+            currentAngle = targetAngle;
+            updateActivePos();
             pendingHit = false;
             advanceToNextTile();
+            if (gameState === "PLAYING") {{
+                currentAngle += rotDirection * remaining;
+                updateActivePos();
+            }}
             return;
-        }}
+        }
 
         const curColor = activePlanetType === 1 ? '#38bdf8' : '#ff3366';
         addTrail(activePos.x, activePos.y, curColor);
@@ -596,8 +606,9 @@ function draw() {{
     camX += (pivotPos.x - camX) * camLerpFactor;
     camY += (pivotPos.y - camY) * camLerpFactor;
 
-    const shakeX = (Math.random() - 0.5) * shakeAmount;
-    const shakeY = (Math.random() - 0.5) * shakeAmount;
+    // 카메라 흔들림으로 행성이 순간이동하는 것처럼 보이지 않도록 한다.
+    const shakeX = 0;
+    const shakeY = 0;
 
     ctx.translate(canvas.width / 2 - camX + shakeX, canvas.height / 2 - camY + shakeY);
 
@@ -741,13 +752,19 @@ function draw() {{
     ctx.restore();
 }}
 
-function loop() {{
-    update();
+let lastFrameTime = null;
+function loop(timestamp) {{
+    // 화면 주사율에 따라 회전 속도가 달라지지 않도록 보정한다.
+    const deltaFrames = lastFrameTime === null ? 1 : Math.min(2, (timestamp - lastFrameTime) / (1000 / 60));
+    lastFrameTime = timestamp;
+    update(deltaFrames);
     draw();
     requestAnimationFrame(loop);
 }}
 
 window.addEventListener('keydown', (e) => {{
+    if (e.repeat) return;
+    if (e.code === 'Space') e.preventDefault();
     if (e.code === 'Space' || e.key !== '') {{
         handleInput();
     }}
