@@ -97,7 +97,13 @@ with col1:
     )
 
 with col2:
-    st.info("2분 맵 · 가속/감속 타일 포함")
+    # 맵은 BPM에 맞춰 타일 수를 조절하므로 모든 난이도에서 예상 시간은 약 2분이다.
+    st.markdown(
+        "<div style='padding-top: 34px; color: #cbd5e1; font-size: 1rem; font-weight: 600;'>"
+        "예상 플레이 시간: 약 2분"
+        "</div>",
+        unsafe_allow_html=True
+    )
 
 speed_map = {
     "Easy (BPM 110)": 0.040,
