@@ -424,8 +424,8 @@ function initGame() {{
 }}
 
 function updateActivePos() {{
-    // 판정 시각과 실제 위치를 분리해 도착 후에는 타일 위에서 기다린다.
-    const angle = rotDirection === 1 ? Math.min(currentAngle, targetAngle) : Math.max(currentAngle, targetAngle);
+    // 입력이 없으면 목표 타일을 지나서도 계속 회전한다.
+    const angle = currentAngle;
     activePos.x = pivotPos.x + Math.cos(angle) * (2 * R);
     activePos.y = pivotPos.y + Math.sin(angle) * (2 * R);
 }}
