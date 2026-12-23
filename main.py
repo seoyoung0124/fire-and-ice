@@ -773,7 +773,7 @@ window.addEventListener('keydown', (e) => {{
 canvas.addEventListener('mousedown', handleInput);
 
 initGame();
-loop();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
