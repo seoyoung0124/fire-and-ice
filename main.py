@@ -545,22 +545,24 @@ function advanceToNextTile() {{
     activePlanetType = activePlanetType === 0 ? 1 : 0;
 
     const futureTile = tiles[currentTileIdx + 1];
+    // 새 중심은 방금 도착한 타일이다. 이전 행성은 새 중심의 반대편에 있다.
+    // 이전 목표 방향이 아니라 실제 회전 각도를 기준으로 중심을 교체한다.
+    currentAngle += Math.PI;
     if (futureTile) {{
-        let nextTargetDir = Math.atan2(futureTile.y - pivotPos.y, futureTile.x - pivotPos.x);
-        let angleOffset = currentAngle - targetAngle;
-
-        let diff = nextTargetDir - targetAngle;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-
-        if (rotDirection === 1) {{
-            targetAngle = targetAngle + (diff < 0 ? diff + Math.PI * 2 : diff);
-            currentAngle = targetAngle - Math.PI + angleOffset;
-        }} else {{
-            targetAngle = targetAngle + (diff > 0 ? diff - Math.PI * 2 : diff);
-            currentAngle = targetAngle + Math.PI + angleOffset;
-        }}
+        const nextDir = Math.atan2(futureTile.y - pivotPos.y, futureTile.x - pivotPos.x);
+        const tau = Math.PI * 2;
+        // 현재 위치에서 회전 방향으로 다음 타일까지의 각도를 구한다.
+        const travel = rotDirection === 1
+            ? ((nextDir - currentAngle) % tau + tau) % tau
+            : ((currentAngle - nextDir) % tau + tau) % tau;
+        targetAngle = currentAngle + rotDirection * travel;
+    }} else {{
+        gameState = "CLEAR";
+        feedbackEl.innerText = "STAGE CLEAR!";
+        feedbackEl.style.color = "#4ade80";
+        restartBtn.style.display = "inline-block";
     }}
+
     updateActivePos();
 }}
 
