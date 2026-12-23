@@ -97,13 +97,27 @@ with col1:
     )
 
 with col2:
-    # 맵은 BPM에 맞춰 타일 수를 조절하므로 모든 난이도에서 예상 시간은 약 2분이다.
-    st.markdown(
-        "<div style='padding-top: 34px; color: #cbd5e1; font-size: 1rem; font-weight: 600;'>"
-        "예상 플레이 시간: 약 2분"
-        "</div>",
-        unsafe_allow_html=True
-    )
+    # 직전 플레이의 진행률은 브라우저 저장 공간에 보관해 새로고침 후에도 표시한다.
+    components.html("""
+    <div style="padding-top: 25px; color: #cbd5e1; font: 600 1rem sans-serif; white-space: nowrap;">
+        예상 플레이 시간: 약 2분
+        <span style="margin-left: 12px; color: #38bdf8;">
+            직전판: <span id="last-progress">기록 없음</span>
+        </span>
+    </div>
+    <script>
+    const key = "fireIceLastProgress";
+    const label = document.getElementById("last-progress");
+    function showLastProgress() {
+        const value = localStorage.getItem(key);
+        label.textContent = value === null ? "기록 없음" : value + "%";
+    }
+    showLastProgress();
+    window.addEventListener("storage", (event) => {
+        if (event.key === key) showLastProgress();
+    });
+    </script>
+    """, height=55)
 
 speed_map = {
     "Easy (BPM 110)": 0.040,
@@ -540,6 +554,8 @@ function handleInput() {{
 }}
 
 function triggerGameOver(reason) {{
+    const progress = Math.min(100, Math.floor(currentTileIdx / Math.max(1, tiles.length - 1) * 100));
+    try {{ localStorage.setItem("fireIceLastProgress", String(progress)); }} catch (e) {{}}
     gameState = "GAMEOVER";
     feedbackEl.innerText = `GAME OVER - ${{reason}}`;
     feedbackEl.style.color = "#f87171";
@@ -604,6 +620,7 @@ function advanceToNextTile() {{
         targetAngle = currentAngle + rotDirection * travel;
     }} else {{
         gameState = "CLEAR";
+        try {{ localStorage.setItem("fireIceLastProgress", "100"); }} catch (e) {{}}
         feedbackEl.innerText = "STAGE CLEAR!";
         feedbackEl.style.color = "#4ade80";
         restartBtn.style.display = "inline-block";
