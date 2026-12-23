@@ -383,8 +383,9 @@ function generateComplexMap() {{
             cooldown--;
         }} else if (!isSwirl && elapsed < 115 && Math.random() < 0.28) {{
             let candidate = Math.random() < 0.5 ? 'fast' : 'slow';
-            if (candidate === lastSpeedType && sameTypeRun >= 2) {{
-                candidate = candidate === 'fast' ? 'slow' : 'fast';
+            // 감속 타일이 연속으로 두 번 선택되지 않도록 한다.
+            if (candidate === 'slow' && lastSpeedType === 'slow') {{
+                candidate = 'fast';
             }}
             speedType = candidate;
             if (speedType === lastSpeedType) {{
