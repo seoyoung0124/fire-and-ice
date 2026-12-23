@@ -197,7 +197,7 @@ game_html = f"""
 <div id="info">
     <div class="stats">점수: <span id="score">0</span> &nbsp;|&nbsp; 콤보: <span id="combo">0</span> &nbsp;|&nbsp; 최고 콤보: <span id="maxCombo">0</span></div>
     <div id="feedback" class="status" style="color: #38bdf8;">화면을 클릭하거나 스페이스바를 누르세요!</div>
-    <button id="restartBtn" onclick="initGame()">🔄 다시 도전하기</button>
+    <button id="restartBtn" onclick="initGame()">🔄 다시 도전하기 (아무 키나 누르기)</button>
 </div>
 
 <script>
@@ -485,6 +485,12 @@ function handleInput() {{
         feedbackEl.innerText = "START!";
         feedbackEl.style.color = "#4ade80";
         playSound('BEAT');
+        return;
+    }}
+
+    // 종료 후 첫 입력은 시작 화면으로 돌아가는 데만 사용한다.
+    if (gameState === "GAMEOVER" || gameState === "CLEAR") {{
+        initGame();
         return;
     }}
 
