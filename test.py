@@ -97,14 +97,7 @@ with col1:
     )
 
 with col2:
-    tile_mode_option = st.selectbox(
-        "⚡ 속도 타일 모드",
-        options=[
-            "일반 모드 (속도 변동 없음)",
-            "특수 타일 모드 (가속/감속 포함)"
-        ],
-        index=1  # 2분 맵은 속도 타일 포함
-    )
+    st.info("2분 맵 · 가속/감속 타일 포함")
 
 speed_map = {
     "Easy (BPM 110)": 0.040,
