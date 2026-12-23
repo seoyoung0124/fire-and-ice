@@ -357,8 +357,10 @@ function generateComplexMap() {{
         }} while (d.x === -lastDir.x && d.y === -lastDir.y);
 
         lastDir = d;
-        cx += d.x * (2 * R);
-        cy += d.y * (2 * R);
+        // 대각선도 두 행성 사이의 거리와 동일하게 유지한다.
+        const length = Math.hypot(d.x, d.y);
+        cx += d.x / length * (2 * R);
+        cy += d.y / length * (2 * R);
         
         const isSwirl = Math.random() < 0.12 && i > 4;
         let speedType = 'normal';
@@ -541,20 +543,22 @@ function advanceToNextTile() {{
 
     baseRotSpeed = initialSpeedSetting * speedMultiplier;
 
+    // 도착한 행성은 새 중심이 되고, 기존 중심은 그 자리에서 회전한다.
+    const oldPivot = {{ x: pivotPos.x, y: pivotPos.y }};
     pivotPos = {{ x: nextPivot.x, y: nextPivot.y }};
     activePlanetType = activePlanetType === 0 ? 1 : 0;
+    activePos = oldPivot;
+    currentAngle = Math.atan2(oldPivot.y - pivotPos.y, oldPivot.x - pivotPos.x);
 
     const futureTile = tiles[currentTileIdx + 1];
-    // 새 중심은 방금 도착한 타일이다. 이전 행성은 새 중심의 반대편에 있다.
-    // 이전 목표 방향이 아니라 실제 회전 각도를 기준으로 중심을 교체한다.
-    currentAngle += Math.PI;
     if (futureTile) {{
         const nextDir = Math.atan2(futureTile.y - pivotPos.y, futureTile.x - pivotPos.x);
         const tau = Math.PI * 2;
-        // 현재 위치에서 회전 방향으로 다음 타일까지의 각도를 구한다.
-        const travel = rotDirection === 1
+        let travel = rotDirection === 1
             ? ((nextDir - currentAngle) % tau + tau) % tau
             : ((currentAngle - nextDir) % tau + tau) % tau;
+        // 같은 방향의 타일도 한 바퀴를 돌아야 한다.
+        if (travel < 1e-8) travel = tau;
         targetAngle = currentAngle + rotDirection * travel;
     }} else {{
         gameState = "CLEAR";
@@ -563,7 +567,6 @@ function advanceToNextTile() {{
         restartBtn.style.display = "inline-block";
     }}
 
-    updateActivePos();
 }}
 
 function draw() {{
