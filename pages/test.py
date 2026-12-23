@@ -336,7 +336,10 @@ function generateComplexMap() {{
     tiles.push({{ x: cx, y: cy, isSwirl: false, speedType: 'normal' }});
     let lastDir = dirs[0], elapsed = 0, multiplier = 1, rotation = 1;
     let previousAngle = 0, first = true;
-    let cooldown = 8, burstLeft = 0, burstType = 'normal';
+    // 가속/감속 타일은 종류와 관계없이 충분한 간격을 둔다.
+    let cooldown = 10 + Math.floor(Math.random() * 4);
+    let lastSpeedType = 'normal';
+    let sameTypeRun = 0;
     const tau = 2 * Math.PI;
     // 실제 회전 각도와 속도를 합산하여 약 120초 분량의 맵을 만든다.
     while (elapsed < 120) {{
@@ -354,20 +357,23 @@ function generateComplexMap() {{
         cy += d.y / length * (2 * R);
         const isSwirl = Math.random() < 0.12 && tiles.length > 5;
         let speedType = 'normal';
-        // 특수 타일은 1~2개 묶음으로만 나오며 묶음 사이에는 일반 타일 5개 이상.
-        if (!isSwirl && elapsed < 115) {{
-            if (burstLeft > 0) {{
-                speedType = burstType;
-                burstLeft--;
-                if (burstLeft === 0) cooldown = 5;
-            }} else if (cooldown > 0) {{
-                cooldown--;
-            }} else if (Math.random() < 0.22) {{
-                burstType = Math.random() < 0.5 ? 'fast' : 'slow';
-                speedType = burstType;
-                burstLeft = Math.random() < 0.35 ? 1 : 0;
-                if (burstLeft === 0) cooldown = 5;
+        // 모든 속도 타일 사이에는 일반 타일을 최소 10개 둔다.
+        // 같은 종류의 속도 타일이 연속으로 선택되는 경우도 최대 2회로 제한한다.
+        if (cooldown > 0) {{
+            cooldown--;
+        }} else if (!isSwirl && elapsed < 115 && Math.random() < 0.28) {{
+            let candidate = Math.random() < 0.5 ? 'fast' : 'slow';
+            if (candidate === lastSpeedType && sameTypeRun >= 2) {{
+                candidate = candidate === 'fast' ? 'slow' : 'fast';
             }}
+            speedType = candidate;
+            if (speedType === lastSpeedType) {{
+                sameTypeRun++;
+            }} else {{
+                lastSpeedType = speedType;
+                sameTypeRun = 1;
+            }}
+            cooldown = 10 + Math.floor(Math.random() * 4);
         }}
         tiles.push({{ x: cx, y: cy, isSwirl, speedType }});
         if (speedType === 'fast') multiplier = Math.min(2.2, multiplier * 1.25);
